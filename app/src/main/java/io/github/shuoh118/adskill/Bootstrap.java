@@ -85,6 +85,24 @@ public final class Bootstrap {
         SplashWindow.open();
         SkipKiller.open();
 
+        /*
+         * 兼容模式：只处理开屏，不碰网络和广告 SDK。
+         * 这类 App 的播放器和广告位共用一套状态机，
+         * 广告被拦掉后播放器会一直等回调，表现就是正片黑屏（issue #4）。
+         */
+        if (Cfg.isCompat(real)) {
+            Xp.log("compat mode pkg=" + real);
+            if (Cfg.KILL_SPLASH) {
+                try {
+                    SplashWatch.install();
+                    Xp.log("compat splashwatch ok");
+                } catch (Throwable t) {
+                    Xp.err("compat SplashWatch failed", t);
+                }
+            }
+            return;
+        }
+
         // 通用层：广告域名拦截，对所有应用生效
         try {
             AdUrlHook.install();
@@ -364,7 +382,7 @@ public final class Bootstrap {
             @Override
             public void run() {
                 try {
-                    if (Cfg.KILL_PREFS) {
+                    if (Cfg.KILL_PREFS && Cfg.NETEASE_PREFS) {
                         PrefsHook.install(loader);
                     }
                     if (Cfg.KILL_AD_CLASSES) {

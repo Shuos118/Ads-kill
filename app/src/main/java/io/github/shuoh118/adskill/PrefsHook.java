@@ -98,7 +98,10 @@ public final class PrefsHook {
         count += hookSp(impl, "getInt", int.class, 0);
         count += hookSp(impl, "getLong", long.class, 0L);
         count += hookSp(impl, "getFloat", float.class, 0F);
-        count += hookSp(impl, "getString", String.class, null);
+        /*
+         * 不挂 getString：广告模块经常把 cookie / 配置 JSON 存成字符串，
+         * 读成 null 或 "" 后 parseObject 返回 null，紧接着就是 NPE（issue #5）。
+         */
         return count;
     }
 
@@ -141,11 +144,16 @@ public final class PrefsHook {
         return hit;
     }
 
-    // 能不能安全地造一个"空值"
+    /*
+     * 能不能安全地造一个"空值"。
+     *
+     * 只保留数值类型：boolean / int / long / float / double。
+     * String 和 byte[] 都不行 —— 广告模块会把 cookie、配置 JSON 存成字符串，
+     * 塞空串进去照样会在 parseObject 那里变成 null，然后 NPE（issue #5）。
+     */
     private static boolean simpleType(Class<?> t) {
         return t == boolean.class || t == int.class || t == long.class
-                || t == float.class || t == double.class
-                || t == String.class || t == byte[].class;
+                || t == float.class || t == double.class;
     }
 
     private static Object emptyOf(Class<?> type) {

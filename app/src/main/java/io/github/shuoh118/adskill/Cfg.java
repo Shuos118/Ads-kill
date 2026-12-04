@@ -35,6 +35,18 @@ public final class Cfg {
     // 广告相关 MMKV / SharedPreferences 开关读成关闭
     public static final boolean KILL_PREFS = true;
 
+    /*
+     * 网易云是否也挂 PrefsHook。
+     *
+     * 默认关闭：它的 AdCookieStore 会把"广告 cookie"存在配置里，
+     * 一旦读成 null/空串，decodeCookie 里 parseObject 得到 null 就直接 NPE
+     * （issue #1 / #5 都是这个栈）。
+     *
+     * 网易云的广告靠 SdkHook + AdHook + ViewHook 已经能压住，
+     * 关掉这一层只是少杀几个广告开关，换来启动不崩。
+     */
+    public static final boolean NETEASE_PREFS = false;
+
     // 摇一摇广告：拦截广告类的传感器注册
     public static final boolean KILL_SHAKE = true;
 
@@ -83,6 +95,30 @@ public final class Cfg {
 
     // 网络层拦截广告域名
     public static final boolean KILL_NET = false;
+
+    /*
+     * 兼容列表：这些 App 的播放链路和广告 SDK 绑在一起，
+     * 一拦广告正片就黑屏（issue #4：腾讯视频 9.0.1 / Android 15）。
+     *
+     * 列表里的 App 只保留开屏文案 + 跳过按钮处理，
+     * 不装域名拦截、不装 SDK 拦截、不装视图过滤。
+     * 宁可留着广告，也不能让正片放不出来。
+     */
+    public static final String[] COMPAT_PKGS = {
+            "com.tencent.qqlive"
+    };
+
+    public static boolean isCompat(String pkg) {
+        if (pkg == null) {
+            return false;
+        }
+        for (String p : COMPAT_PKGS) {
+            if (p.equals(pkg)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /*
      * 通用应用（无针对性规则的那些）是否启用视图层过滤。
