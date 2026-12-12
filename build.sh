@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 #
-# 鏃?Gradle 鏋勫缓鑴氭湰銆傚彧闇€瑕?JDK 17 + Android SDK锛坆uild-tools + platform锛夈€?#
-# 鐢ㄦ硶锛?#   ./build.sh                # 鍑?debug + release 涓や釜鍖?#   ./build.sh debug          # 鍙嚭 debug
-#   ./build.sh release        # 鍙嚭 release
+# 无 Gradle 构建脚本。只需要 JDK 17 + Android SDK（build-tools + platform）。
 #
-# 鐜鍙橀噺锛?#   ANDROID_HOME   SDK 璺緞锛岄粯璁?/opt/android
-#   KEYSTORE       瀵嗛挜璺緞锛岄粯璁?../release.keystore.p12
-#   KS_ALIAS       瀵嗛挜鍒悕锛岄粯璁?shuo
-#   KS_PASS        搴撳瘑鐮侊紝榛樿 shuo
-#   KEY_PASS       瀵嗛挜瀵嗙爜锛岄粯璁?shuo
+# 用法：
+#   ./build.sh                # 出 debug + release 两个包
+#   ./build.sh debug          # 只出 debug
+#   ./build.sh release        # 只出 release
 #
-# release 鎵句笉鍒板瘑閽ユ椂锛岄€€鍥?debug 绛惧悕锛屼笉浼氫腑鏂€?set -euo pipefail
+# 环境变量：
+#   ANDROID_HOME   SDK 路径，默认 /opt/android
+#   KEYSTORE       密钥路径，默认 ../release.keystore.p12
+#   KS_ALIAS       密钥别名，默认 shuo
+#   KS_PASS        库密码，默认 shuo
+#   KEY_PASS       密钥密码，默认 shuo
+#
+# release 找不到密钥时，退回 debug 签名，不会中断。
+set -euo pipefail
 cd "$(dirname "$0")"
 
-# ---------------- 閰嶇疆 ----------------
+# ---------------- 配置 ----------------
 PROJECT="adskill"
 VERSION="4.3"
 VERSION_CODE="7"
@@ -36,13 +41,13 @@ AJ="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
 OUT="dist"
 WORK=".build"
 
-# ---------------- 妫€鏌?----------------
-die() { echo "閿欒: $*" >&2; exit 1; }
+# ---------------- 检查 ----------------
+die() { echo "错误: $*" >&2; exit 1; }
 
-[ -d "$BT" ] || die "鎵句笉鍒?build-tools: $BT
-  瑁咃細sdkmanager 'build-tools;$BT_VERSION'"
-[ -f "$AJ" ] || die "鎵句笉鍒?platform: $AJ
-  瑁咃細sdkmanager 'platforms;$PLATFORM'"
+[ -d "$BT" ] || die "找不到 build-tools: $BT
+  装：sdkmanager 'build-tools;$BT_VERSION'"
+[ -f "$AJ" ] || die "找不到 platform: $AJ
+  装：sdkmanager 'platforms;$PLATFORM'"
 
 if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/javac" ]; then
     JAVAC="$JAVA_HOME/bin/javac"
@@ -52,15 +57,15 @@ else
     JAVAC="$(command -v javac || true)"
     JAVA="$(command -v java || true)"
     KEYTOOL="$(command -v keytool || true)"
-    [ -n "$JAVAC" ] || die "鎵句笉鍒?javac锛岃 JDK 17"
+    [ -n "$JAVAC" ] || die "找不到 javac，装 JDK 17"
 fi
 
-# arm64 璺?x86_64 build-tools 闇€瑕?qemu
+# arm64 跑 x86_64 build-tools 需要 qemu
 RUN=""
 if ! "$BT/aapt2" version >/dev/null 2>&1; then
     if command -v qemu-x86_64-static >/dev/null 2>&1; then
         RUN="qemu-x86_64-static"
-        echo ">> build-tools 闇€瑕?qemu 杞瘧"
+        echo ">> build-tools 需要 qemu 转译"
     fi
 fi
 
@@ -69,10 +74,10 @@ API_JAR=""
 for c in "app/libs/api-102.0.0.aar" "lib/api-102.0.0.aar"; do
     [ -f "$c" ] && API_JAR="$c" && break
 done
-[ -n "$API_JAR" ] || die "鎵句笉鍒?libxposed api锛屾妸 api-102.0.0.aar 鏀惧埌 app/libs/"
+[ -n "$API_JAR" ] || die "找不到 libxposed api，把 api-102.0.0.aar 放到 app/libs/"
 
-# ---------------- 缂栬瘧 ----------------
-echo ">> 娓呯悊"
+# ---------------- 编译 ----------------
+echo ">> 清理"
 rm -rf "$WORK"
 mkdir -p "$WORK"/{gen,cls,dex,res} "$OUT"
 
@@ -115,7 +120,7 @@ echo ">> d8"
     --output "$WORK/dex" \
     $(find "$WORK/cls" -name "*.class")
 
-echo ">> 鎵撳寘"
+echo ">> 打包"
 cp "$WORK/dex/classes.dex" "$WORK/"
 cp -r app/src/main/resources/META-INF "$WORK/res/"
 (
@@ -128,8 +133,9 @@ cp -r app/src/main/resources/META-INF "$WORK/res/"
 echo ">> zipalign"
 $RUN "$BT/zipalign" -f -p 4 "$WORK/base.apk" "$WORK/aligned.apk"
 
-# ---------------- 绛惧悕 ----------------
-# debug 瀵嗛挜锛欰ndroid 瀹樻柟閫氱敤 debug keystore锛屼笌 Android Studio 涓€鑷?DEBUG_KS="$HOME/.android/debug.keystore"
+# ---------------- 签名 ----------------
+# debug 密钥：Android 官方通用 debug keystore，与 Android Studio 一致
+DEBUG_KS="$HOME/.android/debug.keystore"
 DEBUG_ALIAS="androiddebugkey"
 DEBUG_PASS="android"
 
@@ -162,14 +168,14 @@ sign_with() {
         --v3-signing-enabled true \
         --out "$out" \
         "$WORK/aligned.apk" || return 1
-    echo "   绛惧悕: $label"
+    echo "   签名: $label"
     return 0
 }
 
 build_debug() {
-    echo ">> 鏋勫缓 debug 绛惧悕鐗?
+    echo ">> 构建 debug 签名版"
     if ! ensure_debug_ks; then
-        echo "   !! 鏃犳硶鐢熸垚 debug 瀵嗛挜锛岃烦杩?
+        echo "   !! 无法生成 debug 密钥，跳过"
         return 1
     fi
     local out="$OUT/$PROJECT-$VERSION-debug.apk"
@@ -189,16 +195,16 @@ build_debug() {
 }
 
 build_release() {
-    echo ">> 鏋勫缓 release 绛惧悕鐗?
+    echo ">> 构建 release 签名版"
     local out="$OUT/$PROJECT-$VERSION-release.apk"
     if [ -f "$KEYSTORE" ]; then
-        sign_with "$KEYSTORE" "$KS_ALIAS" "$KS_PASS" "$out" "release (浣犵殑瀵嗛挜)" || return 1
-        echo "   楠岃瘉:"
+        sign_with "$KEYSTORE" "$KS_ALIAS" "$KS_PASS" "$out" "release (你的密钥)" || return 1
+        echo "   验证:"
         "$JAVA" -jar "$BT/lib/apksigner.jar" verify -v --min-sdk-version "$MIN_SDK" "$out" 2>&1 | sed 's/^/     /'
     else
-        echo "   !! 鎵句笉鍒?$KEYSTORE锛屾敼鐢?debug 绛惧悕"
+        echo "   !! 找不到 $KEYSTORE，改用 debug 签名"
         if ! ensure_debug_ks; then
-            echo "   !! 涔熸棤娉曠敓鎴?debug 瀵嗛挜锛岃烦杩?
+            echo "   !! 也无法生成 debug 密钥，跳过"
             return 1
         fi
         "$JAVA" -jar "$BT/lib/apksigner.jar" sign \
@@ -218,12 +224,11 @@ case "$MODE" in
     debug)   build_debug ;;
     release) build_release ;;
     both)    build_debug; build_release ;;
-    *)       die "鏈煡妯″紡: $MODE锛堝彲閫?debug / release / both锛? ;;
+    *)       die "未知模式: $MODE（可选 debug / release / both）" ;;
 esac
 
 echo
 echo "================================================"
-echo "鏋勫缓瀹屾垚"
+echo "构建完成"
 ls -lh "$OUT"/*.apk 2>/dev/null || true
 echo "================================================"
-
