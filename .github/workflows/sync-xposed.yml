@@ -1,0 +1,36 @@
+name: Sync Xposed repo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mirror source to Xposed-Modules-Repo
+        env:
+          TOKEN: ${{ secrets.XPOSED_REPO_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::缺少 XPOSED_REPO_TOKEN secret"
+            exit 1
+          fi
+          git clone "https://x-access-token:${TOKEN}@github.com/Xposed-Modules-Repo/io.github.shuoh118.adskill.git" /tmp/xposed
+          rsync -a --delete \
+            --exclude .git --exclude .github --exclude .gradle \
+            --exclude build --exclude dist \
+            ./ /tmp/xposed/
+          printf 'https://github.com/Shuos118/Ads-kill\n' > /tmp/xposed/SOURCE_URL
+          printf 'Android 广告拦截 LSPosed 模块 基于 libxposed API 102 github@Shuos118\n' > /tmp/xposed/SUMMARY
+          cd /tmp/xposed
+          git config user.name "Shuos118"
+          git config user.email "wbjsh01@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "already up to date"
+          else
+            git commit -m "Sync source from Shuos118/Ads-kill"
+            git push origin HEAD:main
+          fi
