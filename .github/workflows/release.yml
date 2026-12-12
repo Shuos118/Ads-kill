@@ -60,13 +60,13 @@ jobs:
         run: |
           notes="release-notes/${GITHUB_REF_NAME}.md"
           if [ ! -f "$notes" ]; then
-            printf '## Ads kill v%s\n\n### 改进\n\n- 见提交记录\n' "${GITHUB_REF_NAME}" > "$notes"
+            printf '## Ads Kill v%s\n\n### 改进\n\n- 见提交记录\n' "${GITHUB_REF_NAME}" > "$notes"
           fi
           echo "path=$notes" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Ads kill v${{ github.ref_name }}
+          name: Ads Kill v${{ github.ref_name }}
           body_path: ${{ steps.notes.outputs.path }}
           files: |
             dist/adskill-${{ github.ref_name }}-release.apk
