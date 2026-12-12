@@ -3,19 +3,16 @@ plugins {
 }
 
 /*
- * 签名策略：
- *   1. 有 keystore.properties 且密钥文件真实存在 -> 用你的 release 密钥
- *   2. 否则一律用 debug 签名（Android Studio 自动生成 ~/.android/debug.keystore）
- *
- * 别人 clone 源码后什么都不用配，直接 Build 就能出可安装的包。
- */
+ * 绛惧悕绛栫暐锛? *   1. 鏈?keystore.properties 涓斿瘑閽ユ枃浠剁湡瀹炲瓨鍦?-> 鐢ㄤ綘鐨?release 瀵嗛挜
+ *   2. 鍚﹀垯涓€寰嬬敤 debug 绛惧悕锛圓ndroid Studio 鑷姩鐢熸垚 ~/.android/debug.keystore锛? *
+ * 鍒汉 clone 婧愮爜鍚庝粈涔堥兘涓嶇敤閰嶏紝鐩存帴 Build 灏辫兘鍑哄彲瀹夎鐨勫寘銆? */
 def keystorePropsFile = rootProject.file('keystore.properties')
 def keystoreProps = new Properties()
 def releaseStore = null
 
 if (keystorePropsFile.exists()) {
     keystoreProps.load(new FileInputStream(keystorePropsFile))
-    // 必须校验密钥文件真实存在，否则别人的机器上会构建失败
+    // 蹇呴』鏍￠獙瀵嗛挜鏂囦欢鐪熷疄瀛樺湪锛屽惁鍒欏埆浜虹殑鏈哄櫒涓婁細鏋勫缓澶辫触
     def candidate = rootProject.file(keystoreProps['storeFile'] ?: '')
     if (candidate.exists()) {
         releaseStore = candidate
@@ -32,8 +29,8 @@ android {
         applicationId 'io.github.shuoh118.adskill'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '4.2'
+        versionCode 7
+        versionName '4.3'
     }
 
     signingConfigs {
@@ -50,7 +47,7 @@ android {
 
     buildTypes {
         debug {
-            // debug keystore 由 Android Studio / SDK 自动生成，无需任何配置
+            // debug keystore 鐢?Android Studio / SDK 鑷姩鐢熸垚锛屾棤闇€浠讳綍閰嶇疆
             minifyEnabled false
             debuggable true
         }
@@ -58,7 +55,7 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // 关键：没有密钥时退回 debug 签名，保证一定能构建
+            // 鍏抽敭锛氭病鏈夊瘑閽ユ椂閫€鍥?debug 绛惧悕锛屼繚璇佷竴瀹氳兘鏋勫缓
             signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
         }
     }
@@ -68,7 +65,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // META-INF/xposed 必须原样保留
+    // META-INF/xposed 蹇呴』鍘熸牱淇濈暀
     packaging {
         resources {
             excludes += ['META-INF/*.kotlin_module']
@@ -77,9 +74,9 @@ android {
 }
 
 dependencies {
-    // libxposed api 102，本地 aar，不需要联网
-    compileOnly files('libs/api-102.0.0.aar')
+    // libxposed api 102锛屾湰鍦?aar锛屼笉闇€瑕佽仈缃?    compileOnly files('libs/api-102.0.0.aar')
 
-    // 纯逻辑单元测试（AdDomain / Names），不需要 Android 设备
+    // 绾€昏緫鍗曞厓娴嬭瘯锛圓dDomain / Names锛夛紝涓嶉渶瑕?Android 璁惧
     testImplementation 'junit:junit:4.13.2'
 }
+

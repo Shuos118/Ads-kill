@@ -1,11 +1,11 @@
 id=io.github.shuoh118.adskill
 name=Ads Kill
-version=4.2
-versionCode=6
+version=4.3
+versionCode=7
 author=shuoh118
-description=移除开屏及内部广告 支持网易云音乐、快手、酷安、知乎、微博、小红书、抖音、B站等 40+ 应用走通用 SDK / 域名 / 开屏拦截
+description=绉婚櫎寮€灞忓強鍐呴儴骞垮憡 鏀寔缃戞槗浜戦煶涔愩€佸揩鎵嬨€侀叿瀹夈€佺煡涔庛€佸井鍗氥€佸皬绾功銆佹姈闊炽€丅绔欑瓑 40+ 搴旂敤璧伴€氱敤 SDK / 鍩熷悕 / 寮€灞忔嫤鎴?
 
-# 下面两个决定 LSPosed 里是否显示「源码」和「主页」按钮
+# 涓嬮潰涓や釜鍐冲畾 LSPosed 閲屾槸鍚︽樉绀恒€屾簮鐮併€嶅拰銆屼富椤点€嶆寜閽?
 sourceUrl=https://github.com/Shuos118/Ads-kill
 homepageUrl=https://github.com/Shuos118
 
@@ -15,3 +15,4 @@ targetApiVersion=102
 staticScope=true
 exceptionMode=protective
 autoHotReload=false
+
